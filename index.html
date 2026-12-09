@@ -6,50 +6,96 @@
   <title>Math Test Grader</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-    .row { display: flex; gap: 1rem; flex-wrap: wrap; }
-    .col { flex: 1; min-width: 280px; }
-    textarea { width: 100%; height: 260px; font-family: monospace; }
-    button { margin-top: 1rem; padding: .6rem 1.2rem; font-size: 1rem; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .item { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+    .item label { width: 2rem; text-align: right; color: #555; }
+    .item input { width: 2.2rem; height: 2rem; text-align: center; font-size: 1.1rem;
+                  text-transform: uppercase; border: 1px solid #999; border-radius: 4px; }
+    .item input:focus { outline: 2px solid #4a8bf5; }
+    textarea { width: 100%; height: 300px; font-family: monospace; }
+    button { margin: 1rem .5rem 0 0; padding: .6rem 1.2rem; font-size: 1rem; cursor: pointer; }
     #result { margin-top: 1.5rem; padding: 1rem; background: #f3f3f3; border-radius: 8px; white-space: pre-wrap; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h1>Math Test Grader</h1>
-  <p>Paste your answers and the key. Any format works: <code>1. D</code>, <code>1 D</code>, or multiple columns per line. Skipped questions can simply be left out.</p>
 
-  <div class="row">
-    <div class="col">
-      <h3>Your answers</h3>
-      <textarea id="answers" placeholder="1. D&#10;2. C&#10;..."></textarea>
-    </div>
-    <div class="col">
-      <h3>Answer key</h3>
-      <textarea id="key" placeholder="1. D 21. C 41. D&#10;2. C 22. D 42. A&#10;..."></textarea>
-    </div>
+  <!-- Screen 1 -->
+  <div id="screen1">
+    <h1>Math Test Grader</h1>
+    <p>Type one letter per box. Leave a box empty to skip the question.</p>
+    <div class="grid" id="grid"></div>
+    <button onclick="goToKey()">Grade</button>
+    <button onclick="clearAll()">Clear</button>
   </div>
 
-  <button onclick="grade()">Grade</button>
-  <div id="result"></div>
+  <!-- Screen 2 -->
+  <div id="screen2" class="hidden">
+    <h1>Paste the Answer Key</h1>
+    <p>Any format works (<code>1. D</code>, <code>1 D</code>, or multiple columns per line).</p>
+    <textarea id="key" placeholder="1. D 21. C 41. D&#10;2. C 22. D 42. A&#10;..."></textarea>
+    <br>
+    <button onclick="grade()">Get Score</button>
+    <button onclick="back()">Back</button>
+    <div id="result"></div>
+  </div>
 
   <script>
-    function parse(text) {
-      const arr = Array(60).fill(null);
-      for (const m of text.matchAll(/(\d+)\s*\.?\s*([A-Za-z])/g)) {
-        const q = parseInt(m[1]);
-        if (q >= 1 && q <= 60) arr[q - 1] = m[2].toUpperCase();
+    const grid = document.getElementById("grid");
+
+    for (let c = 0; c < 3; c++) {
+      const col = document.createElement("div");
+      for (let r = 1; r <= 20; r++) {
+        const n = c * 20 + r;
+        const item = document.createElement("div");
+        item.className = "item";
+        item.innerHTML = `<label for="q${n}">${n}.</label><input id="q${n}" maxlength="1" autocomplete="off">`;
+        col.appendChild(item);
       }
-      return arr;
+      grid.appendChild(col);
+    }
+
+    for (let n = 1; n <= 60; n++) {
+      const el = document.getElementById("q" + n);
+      el.addEventListener("input", () => {
+        el.value = el.value.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        if (el.value && n < 60) document.getElementById("q" + (n + 1)).focus();
+      });
+      el.addEventListener("keydown", e => {
+        if (e.key === "Backspace" && !el.value && n > 1) document.getElementById("q" + (n - 1)).focus();
+        if (e.key === "ArrowDown" && n < 60) document.getElementById("q" + (n + 1)).focus();
+        if (e.key === "ArrowUp" && n > 1) document.getElementById("q" + (n - 1)).focus();
+      });
+      el.addEventListener("focus", () => el.select());
+    }
+
+    function goToKey() {
+      document.getElementById("screen1").classList.add("hidden");
+      document.getElementById("screen2").classList.remove("hidden");
+      document.getElementById("result").textContent = "";
+    }
+    function back() {
+      document.getElementById("screen2").classList.add("hidden");
+      document.getElementById("screen1").classList.remove("hidden");
+    }
+    function clearAll() {
+      for (let n = 1; n <= 60; n++) document.getElementById("q" + n).value = "";
+      document.getElementById("q1").focus();
     }
 
     function grade() {
-      const ans = parse(document.getElementById("answers").value);
-      const key = parse(document.getElementById("key").value);
+      const key = Array(60).fill(null);
+      for (const m of document.getElementById("key").value.matchAll(/(\d+)\s*\.?\s*([A-Za-z])/g)) {
+        const q = parseInt(m[1]);
+        if (q >= 1 && q <= 60) key[q - 1] = m[2].toUpperCase();
+      }
+
       let score = 0, right = 0, wrong = 0;
       const missed = [];
-
       for (let i = 0; i < 60; i++) {
-        if (ans[i] === null || ans[i] === "S") continue;
-        if (ans[i] === key[i]) { score += 6; right++; }
+        const a = document.getElementById("q" + (i + 1)).value.toUpperCase();
+        if (!a || a === "S") continue;
+        if (a === key[i]) { score += 6; right++; }
         else { score -= 2; wrong++; missed.push(i + 1); }
       }
 
