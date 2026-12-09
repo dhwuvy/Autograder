@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Test Grader</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    .row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .col { flex: 1; min-width: 280px; }
+    textarea { width: 100%; height: 260px; font-family: monospace; }
+    button { margin-top: 1rem; padding: .6rem 1.2rem; font-size: 1rem; cursor: pointer; }
+    #result { margin-top: 1.5rem; padding: 1rem; background: #f3f3f3; border-radius: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Math Test Grader</h1>
+  <p>Paste your answers and the key. Any format works: <code>1. D</code>, <code>1 D</code>, or multiple columns per line. Skipped questions can simply be left out.</p>
+
+  <div class="row">
+    <div class="col">
+      <h3>Your answers</h3>
+      <textarea id="answers" placeholder="1. D&#10;2. C&#10;..."></textarea>
+    </div>
+    <div class="col">
+      <h3>Answer key</h3>
+      <textarea id="key" placeholder="1. D 21. C 41. D&#10;2. C 22. D 42. A&#10;..."></textarea>
+    </div>
+  </div>
+
+  <button onclick="grade()">Grade</button>
+  <div id="result"></div>
+
+  <script>
+    function parse(text) {
+      const arr = Array(60).fill(null);
+      for (const m of text.matchAll(/(\d+)\s*\.?\s*([A-Za-z])/g)) {
+        const q = parseInt(m[1]);
+        if (q >= 1 && q <= 60) arr[q - 1] = m[2].toUpperCase();
+      }
+      return arr;
+    }
+
+    function grade() {
+      const ans = parse(document.getElementById("answers").value);
+      const key = parse(document.getElementById("key").value);
+      let score = 0, right = 0, wrong = 0;
+      const missed = [];
+
+      for (let i = 0; i < 60; i++) {
+        if (ans[i] === null || ans[i] === "S") continue;
+        if (ans[i] === key[i]) { score += 6; right++; }
+        else { score -= 2; wrong++; missed.push(i + 1); }
+      }
+
+      document.getElementById("result").textContent =
+        `You scored a ${score}! You got ${right} right, ${wrong} wrong, and did not attempt ${60 - right - wrong}.\n` +
+        `You missed: ${missed.length ? missed.join(", ") : "none"}`;
+    }
+  </script>
+</body>
+</html>
